@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+from datos import validar_conjunto, validar_separacion
 from modelo import PAQUETE, PREFIJO, REVISION, preparar
 
 
@@ -60,3 +61,22 @@ class ModeloCongelado(unittest.TestCase):
         self.assertEqual(resultado["estado"], "sin_caracteristicas_conocidas")
         self.assertIsNone(resultado["categoria"])
         self.assertIsNone(resultado["puntaje_no_calibrado"])
+
+
+class ContratoDatos(unittest.TestCase):
+    def test_etiqueta_alterada_rechazada(self):
+        nombre = "prueba_sintetica_63.csv"
+        with ZipFile(PAQUETE) as paquete:
+            original = paquete.read(f"VidaSegura_ES_V3/insumos/{nombre}")
+        filas = list(csv.reader(io.StringIO(original.decode("utf-8-sig"))))
+        filas[1][2] = "CATEGORIA_INEXISTENTE"
+        alterado = io.StringIO(newline="")
+        csv.writer(alterado).writerows(filas)
+        with self.assertRaisesRegex(ValueError, "categoría inválida"):
+            validar_conjunto(nombre, alterado.getvalue().encode("utf-8"))
+
+    def test_familia_compartida_rechazada(self):
+        desarrollo = [{"id": "a", "consulta_es": "Primera", "grupo_particion": "familia"}]
+        sinteticas = [{"id": "b", "consulta_es": "Segunda", "grupo_particion": " Familia "}]
+        with self.assertRaisesRegex(ValueError, "comparten grupo_particion"):
+            validar_separacion(desarrollo, sinteticas)
