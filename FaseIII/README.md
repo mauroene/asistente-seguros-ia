@@ -27,11 +27,11 @@ Desde la raíz del repositorio:
 ```sh
 python3.11 -m venv .venv
 . .venv/bin/activate
-python -m pip install -r FaseIII/requirements.txt
-python FaseIII/pipeline.py --evidencia ../resultado-vidasegura.json
+python -m pip install -r FaseIII/requirements.txt -r FaseIII/requirements-interfaz.txt
+python FaseIII/pipeline.py --interfaz --evidencia ../resultado-vidasegura.json
 ```
 
-Cada ejecución exitosa escribe un JSON nuevo con el commit, el estado de la copia local, las
+Cada ejecución de validación escribe un JSON nuevo con el commit, el estado de la copia local, las
 huellas, las versiones, los controles HTTP y una muestra de latencia. Usa una ruta nueva para
 cada ejecución. Una regresión, un fallo de arranque o un control HTTP fallido termina con un
 código de error. La regresión reproduce 74 predicciones diagnósticas y 63 sintéticas, además
@@ -59,7 +59,7 @@ un servidor de referencia de Python en localhost para el entorno académico cont
 
 El workflow corre en solicitudes de cambio a `main`, en cambios enviados a `main` o
 `fase-iii/**` y de forma manual. Repite el comando del pipeline en Ubuntu y conserva el registro
-y el JSON de éxito como evidencia. Git define la revisión deseada. El job aplica esa revisión
+y el JSON de aprobación o rechazo como evidencia. Git define la revisión deseada. El job aplica esa revisión
 en un entorno efímero y comprueba que el endpoint de salud declara las huellas esperadas.
 Este es un flujo GitOps simulado y el proceso termina al concluir las pruebas.
 
@@ -90,12 +90,21 @@ piloto de nube. El piloto requiere repetir el ensayo con red, concurrencia soste
 en frío. Para investigar una subida de latencia, fallos o respuestas de clasificación inesperadas,
 consultar respectivamente los runbooks RB01, RB03 y RB02 de `Actividad8/codigo/runbooks/`.
 
-## Evidencia restante para la entrega
+## Datos, interfaz y recuperación
 
-- **Antes del 28 de noviembre** · Acordar la publicación de la rama y capturar el enlace e
-  identificador de una ejecución real de GitHub Actions cuando esté autorizada.
-- **Sábado 28** · Integrar la evidencia de carga local y acordar el ensayo de alertas y
-  recuperación de Fase III. Usar las cifras de Actividad 9 como referencia de inferencia sin red
-  y su prueba lingüística como hallazgo exploratorio.
-- **Domingo 29** · Cerrar el portfolio, la presentación y la práctica de entrevista con los
-  cuatro criterios de la rúbrica. Adjuntar y verificar los archivos finales de entrega.
+El contrato verifica el esquema, los campos obligatorios, el conteo, las categorías y la
+unicidad de IDs de los tres conjuntos congelados. Comprueba que desarrollo y prueba sintética
+no compartan IDs, textos normalizados ni grupos de partición. El conjunto de 74 consultas
+diagnósticas sigue siendo una referencia conocida. El JSON registra la huella y el conteo de
+cada conjunto y, si ocurre un fallo del pipeline, la fase y el tipo de error.
+
+Con `--interfaz`, AppTest verifica que Streamlit muestra la revisión declarada por `/salud`
+y clasifica mediante la API del ensayo. Para una demostración manual, con el servicio en el
+puerto 8003, ejecutar `streamlit run FaseIII/interfaz.py`.
+
+El ensayo expone una revisión candidata simulada y evalúa las respuestas 503 de consultas
+válidas con la política AL_FALLOS de Actividad 8. Respeta la muestra mínima, las ventanas corta
+y larga, el presupuesto de error, la supresión de avisos repetidos y el requisito de dos
+evaluaciones sanas. Tras la apertura, arranca el servicio estable en el mismo puerto, ejecuta
+los controles HTTP y acumula consultas válidas hasta que la política cierra el episodio.
+El ensayo cubre AL_FALLOS. La reversión entre revisiones publicadas queda pendiente.
